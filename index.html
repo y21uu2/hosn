@@ -391,10 +391,7 @@ textarea.pw{resize:vertical;line-height:1.7}
     var node = getNode(m, start);
     if (!node) return { err: 'find: \'' + start + '\': No such file or directory', code: 1 };
     var out = [];
-    var rx = name ? new RegExp('^' + name.replace(/[.+^${}()|[\]\\]/g, '\\<script src="app.js"></script>').replace(/\*/g, '.*').replace(/\?/g, '.') + '
-</body>
-</html>
-) : null;
+    var rx = name ? new RegExp('^' + name.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$') : null;
     (function walk(n, path) {
       if (!rx || rx.test(path.split('/').pop() || '/')) out.push(path);
       if (n.type === 'd') Object.keys(n.children).forEach(function (k) { walk(n.children[k], (path === '/' ? '' : path) + '/' + k); });
@@ -1222,4 +1219,4 @@ textarea.pw{resize:vertical;line-height:1.7}
 
 </script>
 </body>
-      </html>
+</html>
