@@ -88,6 +88,22 @@ h1,h2,h3{line-height:1.5;margin:0}
 .chip{background:var(--card2);border:1px solid var(--line);color:var(--dim);border-radius:99px;padding:8px 12px;font-size:12.5px;font-family:inherit}
 .chip:active{border-color:rgba(46,230,168,.6);color:var(--txt)}
 .btn[disabled]{cursor:default}
+/* terminal */
+.term{background:#050a12;border:1px solid var(--line);border-radius:14px;overflow:hidden;direction:ltr;text-align:left}
+.tout{max-height:340px;overflow-y:auto;padding:12px 12px 4px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.6}
+.tline{white-space:pre-wrap;word-break:break-word;color:#cfe3ff;direction:ltr;text-align:left}
+.tline.cmd{color:#2ee6a8;margin-top:8px}
+.tline.err{color:#ff8080}
+.tline.dim{color:#6d829e}
+.tline-cmd{display:flex;align-items:center;gap:6px;border-top:1px solid #16263f;padding:8px 12px;background:#08101c;direction:ltr}
+.prompt{color:#2ee6a8;font-family:ui-monospace,monospace;font-size:12px;white-space:nowrap}
+.tin{flex:1;background:transparent;border:0;outline:none;color:#e8eef8;font-family:ui-monospace,monospace;font-size:13px;padding:4px 0}
+.chk{display:flex;gap:9px;align-items:flex-start;font-size:14.5px;color:var(--dim);margin-bottom:8px;line-height:1.6}
+.chk .box{flex:0 0 20px;height:20px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;font-size:12px;color:#04120c;margin-top:2px}
+.chk.on{color:var(--txt)}
+.chk.on .box{background:var(--acc);border-color:var(--acc)}
+.lbl{display:block;font-size:13px;color:var(--dim);margin-bottom:6px}
+textarea.pw{resize:vertical;line-height:1.7}
 
 </style>
 </head>
@@ -95,6 +111,555 @@ h1,h2,h3{line-height:1.5;margin:0}
 <div id="app"></div>
 <noscript><p style="padding:20px">اللعبة محتاجة الجافاسكريبت شغال في المتصفح.</p></noscript>
 <script>
+/* TERM — محرك تيرمنال مصغّر بسلوك لينكس حقيقي (داخل اللعبة فقط) */
+(function () {
+  'use strict';
+
+  /* ---------- MD5 / SHA1 حقيقيين ---------- */
+  function md5(str) {
+    function rl(n, c) { return (n << c) | (n >>> (32 - c)); }
+    function au(x, y) { return (x + y) | 0; }
+    var K = [], S = [7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21];
+    for (var i = 0; i < 64; i++) K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296);
+    var bytes = [], s = unescape(encodeURIComponent(str));
+    for (var i2 = 0; i2 < s.length; i2++) bytes.push(s.charCodeAt(i2));
+    var bitLen = bytes.length * 8;
+    bytes.push(0x80);
+    while (bytes.length % 64 !== 56) bytes.push(0);
+    for (var i3 = 0; i3 < 4; i3++) bytes.push((bitLen >>> (8 * i3)) & 0xFF);
+    bytes.push(0, 0, 0, 0);
+    var a0 = 1732584193, b0 = -271733879, c0 = -1732584194, d0 = 271733878;
+    for (var off = 0; off < bytes.length; off += 64) {
+      var M = [];
+      for (var j = 0; j < 16; j++) M[j] = bytes[off + j * 4] | (bytes[off + j * 4 + 1] << 8) | (bytes[off + j * 4 + 2] << 16) | (bytes[off + j * 4 + 3] << 24);
+      var A = a0, B = b0, C = c0, D = d0;
+      for (var k = 0; k < 64; k++) {
+        var F, g;
+        if (k < 16) { F = (B & C) | (~B & D); g = k; }
+        else if (k < 32) { F = (D & B) | (~D & C); g = (5 * k + 1) % 16; }
+        else if (k < 48) { F = B ^ C ^ D; g = (3 * k + 5) % 16; }
+        else { F = C ^ (B | ~D); g = (7 * k) % 16; }
+        F = au(au(au(A, F), K[k]), M[g]);
+        A = D; D = C; C = B; B = au(B, rl(F, S[k]));
+      }
+      a0 = au(a0, A); b0 = au(b0, B); c0 = au(c0, C); d0 = au(d0, D);
+    }
+    function hx(n) { var o = ''; for (var i = 0; i < 4; i++) o += ((n >> (i * 8)) & 0xFF).toString(16).padStart(2, '0'); return o; }
+    return hx(a0) + hx(b0) + hx(c0) + hx(d0);
+  }
+
+  function sha1(str) {
+    var bytes = [], s = unescape(encodeURIComponent(str));
+    for (var i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i));
+    var bitLen = bytes.length * 8;
+    bytes.push(0x80);
+    while (bytes.length % 64 !== 56) bytes.push(0);
+    for (var i2 = 7; i2 >= 0; i2--) bytes.push(i2 >= 4 ? 0 : (bitLen >>> (8 * i2)) & 0xFF);
+    var h0 = 0x67452301, h1 = 0xEFCDAB89, h2 = 0x98BADCFE, h3 = 0x10325476, h4 = 0xC3D2E1F0;
+    function rl(n, c) { return ((n << c) | (n >>> (32 - c))) >>> 0; }
+    for (var off = 0; off < bytes.length; off += 64) {
+      var w = [];
+      for (var j = 0; j < 16; j++) w[j] = (bytes[off + j * 4] << 24) | (bytes[off + j * 4 + 1] << 16) | (bytes[off + j * 4 + 2] << 8) | bytes[off + j * 4 + 3];
+      for (var j2 = 16; j2 < 80; j2++) w[j2] = rl(w[j2 - 3] ^ w[j2 - 8] ^ w[j2 - 14] ^ w[j2 - 16], 1);
+      var a = h0, b = h1, c = h2, d = h3, e = h4;
+      for (var k = 0; k < 80; k++) {
+        var f, kk;
+        if (k < 20) { f = (b & c) | (~b & d); kk = 0x5A827999; }
+        else if (k < 40) { f = b ^ c ^ d; kk = 0x6ED9EBA1; }
+        else if (k < 60) { f = (b & c) | (b & d) | (c & d); kk = 0x8F1BBCDC; }
+        else { f = b ^ c ^ d; kk = 0xCA62C1D6; }
+        var t = (rl(a, 5) + f + e + kk + w[k]) >>> 0;
+        e = d; d = c; c = rl(b, 30); b = a; a = t;
+      }
+      h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0; h4 = (h4 + e) >>> 0;
+    }
+    function hx(n) { return ('00000000' + n.toString(16)).slice(-8); }
+    return hx(h0) + hx(h1) + hx(h2) + hx(h3) + hx(h4);
+  }
+
+  /* ---------- نظام الملفات ---------- */
+  function dir(children, mode, owner) { return { type: 'd', mode: mode === undefined ? 493 : mode, owner: owner || 'root', children: children || {} }; }
+  function file(content, mode, owner) { return { type: 'f', mode: mode === undefined ? 420 : mode, owner: owner || 'yahya', content: content }; }
+
+  function norm(base, p) {
+    if (!p) return base;
+    var parts = (p[0] === '/' ? p : base + '/' + p).split('/');
+    var out = [];
+    parts.forEach(function (x) {
+      if (!x || x === '.') return;
+      if (x === '..') { out.pop(); return; }
+      out.push(x);
+    });
+    return '/' + out.join('/');
+  }
+
+  function getNode(m, path) {
+    var p = norm(m.cwd, path);
+    if (p === '/') return m.root;
+    var node = m.root, parts = p.slice(1).split('/');
+    for (var i = 0; i < parts.length; i++) {
+      if (!node || node.type !== 'd' || !node.children[parts[i]]) return null;
+      node = node.children[parts[i]];
+    }
+    return node;
+  }
+
+  function parentOf(m, path) {
+    var p = norm(m.cwd, path);
+    var idx = p.lastIndexOf('/');
+    var par = idx <= 0 ? '/' : p.slice(0, idx);
+    var name = p.slice(idx + 1);
+    return { parent: getNode(m, par), name: name, path: p };
+  }
+
+  function modeStr(mode, isDir) {
+    var t = isDir ? 'd' : '-';
+    var s = '';
+    [[292, 'r'], [146, 'w'], [73, 'x']].forEach(function (pair) {
+      var bit = pair[0], ch = pair[1];
+      s += (mode & bit) ? ch : '-';
+    });
+    return t + s;
+  }
+  function rwx(mode, base) {
+    var s = '';
+    s += (mode & (base * 4)) ? 'r' : '-';
+    s += (mode & (base * 2)) ? 'w' : '-';
+    s += (mode & base) ? 'x' : '-';
+    return s;
+  }
+  function lsMode(mode, isDir) {
+    return (isDir ? 'd' : '-') + rwx(mode, 64) + rwx(mode, 8) + rwx(mode, 1);
+  }
+  function pad(n, w) { n = String(n); while (n.length < w) n = ' ' + n; return n; }
+
+  /* ---------- الأوامر ---------- */
+  var CMDS = {};
+
+  CMDS.pwd = function (a, m) { return { out: norm(m.cwd, '.') }; };
+  CMDS.whoami = function (a, m) { return { out: m.user }; };
+  CMDS.id = function (a, m) { return { out: 'uid=1000(' + m.user + ') gid=1000(' + m.user + ') groups=1000(' + m.user + '),27(sudo)' }; };
+  CMDS.echo = function (a) { return { out: a.join(' ') }; };
+  CMDS.clear = function () { return { out: '', clear: true }; };
+
+  CMDS.cd = function (a, m) {
+    var target = a[0] || '~';
+    if (target === '~' || target === '') target = '/home/' + m.user;
+    var node = getNode(m, target);
+    if (!node) return { err: 'bash: cd: ' + a[0] + ': No such file or directory', code: 1 };
+    if (node.type !== 'd') return { err: 'bash: cd: ' + a[0] + ': Not a directory', code: 1 };
+    m.cwd = norm(m.cwd, target);
+    return {};
+  };
+
+  CMDS.ls = function (a, m) {
+    var showAll = false, long = false, paths = [];
+    a.forEach(function (x) {
+      if (x[0] === '-' && x.length > 1) { if (x.indexOf('a') > 0) showAll = true; if (x.indexOf('l') > 0) long = true; }
+      else paths.push(x);
+    });
+    if (!paths.length) paths = ['.'];
+    var out = [], err = '', code = 0;
+    paths.forEach(function (p) {
+      var node = getNode(m, p);
+      if (!node) { err += "ls: cannot access '" + p + "': No such file or directory\n"; code = 2; return; }
+      if (node.type === 'f') { out.push(long ? lsLine(p.split('/').pop(), node) : p.split('/').pop()); return; }
+      var names = Object.keys(node.children);
+      if (!showAll) names = names.filter(function (n) { return n[0] !== '.'; });
+      names.sort();
+      if (long) {
+        out.push('total ' + names.length * 4);
+        names.forEach(function (n) { out.push(lsLine(n, node.children[n])); });
+      } else if (names.length) {
+        out.push(names.join('  '));
+      }
+    });
+    function lsLine(n, node) {
+      var size = node.type === 'f' ? node.content.length : 4096;
+      return lsMode(node.mode, node.type === 'd') + ' 1 ' + node.owner + ' ' + node.owner + ' ' + pad(size, 6) + ' Dec  7 15:2' + (n.length % 9) + ' ' + n;
+    }
+    return { out: out.join('\n'), err: err, code: code };
+  };
+
+  CMDS.cat = function (a, m, ctx) {
+    if (!a.length) return { out: ctx.stdin || '' };
+    var out = '', err = '', code = 0;
+    a.forEach(function (p) {
+      if (p[0] === '-') return;
+      var node = getNode(m, p);
+      if (!node) { err += 'cat: ' + p + ': No such file or directory\n'; code = 1; return; }
+      if (node.type === 'd') { err += 'cat: ' + p + ': Is a directory\n'; code = 1; return; }
+      out += node.content;
+      if (out.length && out[out.length - 1] !== '\n') out += '\n';
+    });
+    return { out: out.replace(/\n$/, ''), err: err, code: code };
+  };
+
+  function lines(s) { return s.replace(/\n$/, '').split('\n'); }
+
+  CMDS.head = function (a, m, ctx) {
+    var n = 10, files = [];
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] === '-n') { n = parseInt(a[i + 1], 10) || 10; i++; }
+      else if (/^-\d+$/.test(a[i])) { n = parseInt(a[i].slice(1), 10); }
+      else files.push(a[i]);
+    }
+    var text = ctx.stdin || '';
+    if (files.length) {
+      var node = getNode(m, files[0]);
+      if (!node) return { err: 'head: cannot open ' + files[0] + ' for reading: No such file or directory', code: 1 };
+      text = node.content;
+    }
+    return { out: lines(text).slice(0, n).join('\n') };
+  };
+
+  CMDS.tail = function (a, m, ctx) {
+    var n = 10, files = [];
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] === '-n') { n = parseInt(a[i + 1], 10) || 10; i++; }
+      else if (/^-\d+$/.test(a[i])) { n = parseInt(a[i].slice(1), 10); }
+      else files.push(a[i]);
+    }
+    var text = ctx.stdin || '';
+    if (files.length) {
+      var node = getNode(m, files[0]);
+      if (!node) return { err: 'tail: cannot open ' + files[0] + ' for reading: No such file or directory', code: 1 };
+      text = node.content;
+    }
+    var L = lines(text);
+    return { out: L.slice(Math.max(0, L.length - n)).join('\n') };
+  };
+
+  CMDS.grep = function (a, m, ctx) {
+    var icase = false, num = false, inv = false, count = false, rec = false, pat = null, files = [];
+    a.forEach(function (x) {
+      if (x[0] === '-' && x.length > 1 && !pat) {
+        if (x.indexOf('i') > 0) icase = true;
+        if (x.indexOf('n') > 0) num = true;
+        if (x.indexOf('v') > 0) inv = true;
+        if (x.indexOf('c') > 0) count = true;
+        if (x.indexOf('r') > 0) rec = true;
+      } else if (pat === null) pat = x;
+      else files.push(x);
+    });
+    if (pat === null) return { err: 'usage: grep [OPTION]... PATTERNS [FILE]...', code: 2 };
+    var rx;
+    try { rx = new RegExp(pat, icase ? 'i' : ''); } catch (e) { return { err: 'grep: ' + pat + ': invalid pattern', code: 2 }; }
+    var out = [], err = '', code = 1;
+    function scan(text, label) {
+      var L = lines(text), hits = 0;
+      L.forEach(function (line, idx) {
+        var hit = rx.test(line);
+        if (inv) hit = !hit;
+        if (hit) {
+          hits++;
+          if (!count) out.push((files.length > 1 || rec ? label + ':' : '') + (num ? (idx + 1) + ':' : '') + line);
+        }
+      });
+      if (hits) code = 0;
+      if (count) out.push(String(hits));
+    }
+    if (!files.length) {
+      if (ctx.stdin === undefined || ctx.stdin === null) return { err: 'grep: no input', code: 2 };
+      scan(ctx.stdin, '');
+    } else {
+      files.forEach(function (p) {
+        var node = getNode(m, p);
+        if (!node) { err += 'grep: ' + p + ': No such file or directory\n'; code = 2; return; }
+        if (node.type === 'd') {
+          if (!rec) { err += 'grep: ' + p + ': Is a directory\n'; code = 2; return; }
+          walk(node, p);
+        } else scan(node.content, p);
+      });
+    }
+    function walk(node, base) {
+      Object.keys(node.children).forEach(function (n) {
+        var c = node.children[n];
+        if (c.type === 'd') walk(c, base + '/' + n);
+        else scan(c.content, base + '/' + n);
+      });
+    }
+    return { out: out.join('\n'), err: err, code: code };
+  };
+
+  CMDS.find = function (a, m) {
+    var start = '.', name = null;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] === '-name') { name = a[i + 1]; i++; }
+      else if (a[i][0] !== '-') start = a[i];
+    }
+    var node = getNode(m, start);
+    if (!node) return { err: 'find: \'' + start + '\': No such file or directory', code: 1 };
+    var out = [];
+    var rx = name ? new RegExp('^' + name.replace(/[.+^${}()|[\]\\]/g, '\\<script src="app.js"></script>').replace(/\*/g, '.*').replace(/\?/g, '.') + '
+</body>
+</html>
+) : null;
+    (function walk(n, path) {
+      if (!rx || rx.test(path.split('/').pop() || '/')) out.push(path);
+      if (n.type === 'd') Object.keys(n.children).forEach(function (k) { walk(n.children[k], (path === '/' ? '' : path) + '/' + k); });
+    })(node, norm(m.cwd, start));
+    return { out: out.join('\n') };
+  };
+
+  CMDS.chmod = function (a, m) {
+    if (a.length < 2) return { err: 'chmod: missing operand', code: 1 };
+    var modeArg = a[0], targets = a.slice(1);
+    if (!/^[0-7]{3,4}$/.test(modeArg)) {
+      if (!/^[ugoa]*[+-][rwx]+$/.test(modeArg)) return { err: "chmod: invalid mode: '" + modeArg + "'", code: 1 };
+    }
+    var err = '', code = 0;
+    targets.forEach(function (p) {
+      var node = getNode(m, p);
+      if (!node) { err += "chmod: cannot access '" + p + "': No such file or directory\n"; code = 1; return; }
+      if (/^[0-7]{3,4}$/.test(modeArg)) node.mode = parseInt(modeArg, 8);
+      else {
+        var op = modeArg.indexOf('+') > -1 ? '+' : '-';
+        var perms = modeArg.split(op)[1];
+        var bits = 0;
+        if (perms.indexOf('r') > -1) bits += 4;
+        if (perms.indexOf('w') > -1) bits += 2;
+        if (perms.indexOf('x') > -1) bits += 1;
+        var who = modeArg.split(op)[0] || 'a';
+        var add = 0;
+        if (who.indexOf('u') > -1 || who.indexOf('a') > -1) add += bits * 64;
+        if (who.indexOf('g') > -1 || who.indexOf('a') > -1) add += bits * 8;
+        if (who.indexOf('o') > -1 || who.indexOf('a') > -1) add += bits;
+        node.mode = op === '+' ? (node.mode | add) : (node.mode & ~add);
+      }
+    });
+    return { err: err, code: code };
+  };
+
+  CMDS.chown = function (a, m) {
+    if (a.length < 2) return { err: 'chown: missing operand', code: 1 };
+    var owner = a[0], err = '', code = 0;
+    a.slice(1).forEach(function (p) {
+      var node = getNode(m, p);
+      if (!node) { err += "chown: cannot access '" + p + "': No such file or directory\n"; code = 1; return; }
+      node.owner = owner.split(':')[0];
+    });
+    return { err: err, code: code };
+  };
+
+  CMDS.wc = function (a, m, ctx) {
+    var doLines = false, doWords = false, doChars = false, files = [];
+    a.forEach(function (x) {
+      if (x[0] === '-' && x.length > 1) {
+        if (x.indexOf('l') > 0) doLines = true;
+        if (x.indexOf('w') > 0) doWords = true;
+        if (x.indexOf('c') > 0) doChars = true;
+      } else files.push(x);
+    });
+    if (!doLines && !doWords && !doChars) { doLines = doWords = doChars = true; }
+    var text = ctx.stdin !== undefined && ctx.stdin !== null ? ctx.stdin : '';
+    var label = '';
+    if (files.length) {
+      var node = getNode(m, files[0]);
+      if (!node) return { err: 'wc: ' + files[0] + ': No such file or directory', code: 1 };
+      text = node.content; label = ' ' + files[0];
+    }
+    var L = text.replace(/\n$/, '').split('\n').filter(function (x) { return x !== ''; });
+    var res = [];
+    if (doLines) res.push(L.length);
+    if (doWords) res.push(text.split(/\s+/).filter(Boolean).length);
+    if (doChars) res.push(text.length);
+    return { out: res.map(function (n) { return pad(n, 7); }).join('') + label };
+  };
+
+  CMDS.sort = function (a, m, ctx) {
+    var text = ctx.stdin || '';
+    if (a.length && a[0][0] !== '-') {
+      var node = getNode(m, a[0]);
+      if (!node) return { err: 'sort: cannot read: ' + a[0] + ': No such file or directory', code: 2 };
+      text = node.content;
+    }
+    var flags = a.join(' ');
+    var L = lines(text);
+    L.sort();
+    if (flags.indexOf('u') > -1) L = L.filter(function (x, i) { return i === 0 || x !== L[i - 1]; });
+    return { out: L.join('\n') };
+  };
+
+  CMDS.uniq = function (a, m, ctx) {
+    var L = lines(ctx.stdin || ''), out = [];
+    L.forEach(function (x) { if (out[out.length - 1] !== x) out.push(x); });
+    return { out: out.join('\n') };
+  };
+
+  CMDS.cut = function (a, m, ctx) {
+    var d = '\t', f = 1;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] === '-d') { d = a[i + 1]; i++; }
+      else if (a[i] === '-f') { f = parseInt(a[i + 1], 10) || 1; i++; }
+      else if (/^-d./.test(a[i])) d = a[i].slice(2);
+      else if (/^-f./.test(a[i])) f = parseInt(a[i].slice(2), 10) || 1;
+    }
+    var L = lines(ctx.stdin || '');
+    return { out: L.map(function (x) { return (x.split(d)[f - 1] || ''); }).join('\n') };
+  };
+
+  CMDS.md5sum = function (a, m) {
+    if (!a.length) return { err: 'md5sum: missing operand', code: 1 };
+    var out = [], err = '', code = 0;
+    a.forEach(function (p) {
+      var node = getNode(m, p);
+      if (!node) { err += 'md5sum: ' + p + ': No such file or directory\n'; code = 1; return; }
+      out.push(md5(node.content) + '  ' + p);
+    });
+    return { out: out.join('\n'), err: err, code: code };
+  };
+
+  CMDS.sha1sum = function (a, m) {
+    if (!a.length) return { err: 'sha1sum: missing operand', code: 1 };
+    var out = [], err = '', code = 0;
+    a.forEach(function (p) {
+      var node = getNode(m, p);
+      if (!node) { err += 'sha1sum: ' + p + ': No such file or directory\n'; code = 1; return; }
+      out.push(sha1(node.content) + '  ' + p);
+    });
+    return { out: out.join('\n'), err: err, code: code };
+  };
+
+  CMDS.base64 = function (a, m, ctx) {
+    var text = ctx.stdin || '';
+    if (a.length && a[0][0] !== '-') {
+      var node = getNode(m, a[0]);
+      if (!node) return { err: 'base64: ' + a[0] + ': No such file or directory', code: 1 };
+      text = node.content;
+    }
+    try { return { out: btoa(unescape(encodeURIComponent(text))) }; }
+    catch (e) { return { err: 'base64: invalid input', code: 1 }; }
+  };
+
+  CMDS.file = function (a, m) {
+    if (!a.length) return { err: 'file: missing operand', code: 1 };
+    var node = getNode(m, a[0]);
+    if (!node) return { err: 'file: cannot open `' + a[0] + '\' (No such file or directory)', code: 1 };
+    if (node.type === 'd') return { out: a[0] + ': directory' };
+    return { out: a[0] + ': ASCII text' };
+  };
+
+  CMDS.stat = function (a, m) {
+    if (!a.length) return { err: 'stat: missing operand', code: 1 };
+    var node = getNode(m, a[0]);
+    if (!node) return { err: "stat: cannot statx '" + a[0] + "': No such file or directory", code: 1 };
+    return {
+      out: '  File: ' + a[0] + '\n  Size: ' + (node.type === 'f' ? node.content.length : 4096) +
+        '\tBlocks: 8\t IO Block: 4096   ' + (node.type === 'd' ? 'directory' : 'regular file') +
+        '\nAccess: (' + node.mode.toString(8) + '/' + lsMode(node.mode, node.type === 'd') + ')  Uid: ( 1000/ ' + node.owner + ')   Gid: ( 1000/ ' + node.owner + ')'
+    };
+  };
+
+  CMDS.ps = function (a, m) {
+    var rows = ['USER       PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND'];
+    (m.procs || []).forEach(function (p) {
+      rows.push(pad(p.user, 8) + pad(p.pid, 7) + pad(p.cpu, 5) + pad(p.mem, 5) + pad(' 12000', 7) + pad(' 3200', 6) + ' ?        S    15:1' + (p.pid % 9) + '   0:0' + (p.pid % 9) + ' ' + p.cmd);
+    });
+    return { out: rows.join('\n') };
+  };
+
+  CMDS.ss = function (a, m) {
+    var rows = ['State  Recv-Q Send-Q Local Address:Port  Peer Address:Port Process'];
+    (m.sockets || []).forEach(function (s) {
+      rows.push(s.state + pad(s.recv, 7) + pad(s.send, 7) + ' ' + pad(s.local, 22) + ' ' + pad(s.peer, 22) + ' ' + (s.proc || ''));
+    });
+    return { out: rows.join('\n') };
+  };
+
+  CMDS.sudo = function (a, m) {
+    if (!a.length) return { err: 'usage: sudo command', code: 1 };
+    return runCommand(a[0], a.slice(1), m, {});
+  };
+
+  CMDS.help = function () {
+    return { out: 'الأوامر المتاحة هنا: ls, cd, pwd, cat, head, tail, grep, find, chmod, chown, whoami, id, ps, ss, wc, sort, uniq, cut, md5sum, sha1sum, base64, file, stat, echo, clear, sudo.\nفيه أنابيب (|) وتحويل مخرجات (> و >>) زي الشل الحقيقي.' };
+  };
+
+  /* ---------- الشل ---------- */
+  function tokenize(seg) {
+    var out = [], cur = '', q = null;
+    for (var i = 0; i < seg.length; i++) {
+      var c = seg[i];
+      if (q) {
+        if (c === q) q = null; else cur += c;
+      } else if (c === '"' || c === "'") q = c;
+      else if (c === ' ') { if (cur) { out.push(cur); cur = ''; } }
+      else cur += c;
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+
+  function runCommand(name, args, m, ctx) {
+    var fn = CMDS[name];
+    if (!fn) return { err: name + ': command not found', code: 127 };
+    return fn(args, m, ctx) || {};
+  }
+
+  function exec(m, line) {
+    var segs = [], cur = '', q = null;
+    for (var i = 0; i < line.length; i++) {
+      var c = line[i];
+      if (q) { if (c === q) q = null; cur += c; }
+      else if (c === '"' || c === "'") { q = c; cur += c; }
+      else if (c === '|') { segs.push(cur); cur = ''; }
+      else cur += c;
+    }
+    segs.push(cur);
+    var stdin = undefined, last = { code: 0 };
+    for (var s = 0; s < segs.length; s++) {
+      var toks = tokenize(segs[s].trim());
+      if (!toks.length) continue;
+      var redirect = null, append = false, args = [];
+      for (var t = 0; t < toks.length; t++) {
+        if (toks[t] === '>') { redirect = toks[t + 1]; append = false; t++; }
+        else if (toks[t] === '>>') { redirect = toks[t + 1]; append = true; t++; }
+        else args.push(toks[t]);
+      }
+      if (!args.length) continue;
+      var name = args[0], cmdArgs = args.slice(1);
+      last = runCommand(name, cmdArgs, m, { stdin: stdin });
+      m.history.push({ line: line, name: name, args: cmdArgs, code: last.code || 0 });
+      if (redirect) {
+        var rp = parentOf(m, redirect);
+        if (!rp.parent) return { out: '', err: 'bash: ' + redirect + ': No such file or directory', code: 1 };
+        var existing = rp.parent.children[rp.name];
+        var text = (last.out || '') + '\n';
+        if (existing && existing.type === 'f' && append) existing.content += text;
+        else rp.parent.children[rp.name] = file(text, 420, m.user);
+        last = { out: '', err: last.err || '', code: last.code || 0 };
+      }
+      stdin = last.out;
+    }
+    return last;
+  }
+
+  function createMachine(spec) {
+    var m = {
+      root: spec.root,
+      cwd: '/home/' + (spec.user || 'yahya'),
+      user: spec.user || 'yahya',
+      procs: spec.procs || [],
+      sockets: spec.sockets || [],
+      history: [],
+      reads: {}
+    };
+    return m;
+  }
+
+  window.TERM = {
+    createMachine: createMachine,
+    exec: exec,
+    md5: md5,
+    sha1: sha1,
+    dir: dir,
+    file: file,
+    getNode: getNode,
+    lsMode: lsMode
+  };
+})();
+
 /* الحِصن — محرّك اللعبة + محتوى المرحلة 1 */
 (function () {
   'use strict';
@@ -117,7 +682,7 @@ h1,h2,h3{line-height:1.5;margin:0}
   ];
 
   var PLANNED = [
-    [3, 'الخطوة التانية (2FA)'], [4, 'حصّن نفسك'],
+    [4, 'حصّن نفسك'],
     [5, 'تشريح إيميل تصيّد'], [6, 'الروابط والنطاقات المزيفة'], [7, 'الهندسة الاجتماعية بالمكالمة والرسالة'], [8, 'المرفقات والتصيّد الموجّه'],
     [9, 'الطلب بيمشي إزاي'], [10, 'الواي فاي والرجل في النص'], [11, 'قراءة الترافيك'], [12, 'جدار الحماية'],
     [13, 'متماثل وغير متماثل'], [14, 'الهاش والبصمة'], [15, 'شهادات TLS'], [16, 'تخزين كلمات المرور'],
@@ -130,55 +695,86 @@ h1,h2,h3{line-height:1.5;margin:0}
   /* ---------- محتوى المرحلة 1 ---------- */
   var S1 = {
     id: 's1', n: 1, rank: 1,
-    title: 'إيه اللي بنحميه أصلاً؟',
-    desc: 'السرية والسلامة والتوفر + تهديد وثغرة وخطر',
-    min: 12,
+    title: 'قضية سيرفر الشركة',
+    desc: 'تيرمنال حقيقي: افحص، صلّح، واكتب الخطر',
+    min: 20,
+    takeaways: ['التيرمنال هو أداتك: ls -l بتوريك الصلاحيات، grep -c بتعدّ اللي بيدور في اللوج.', 'الصلاحية المفتوحة (rwx للكل) ثغرة، مش مشكلة شكلية.', 'الخطر = احتمال × أثر، وبيتكتب في سطر واحد يفهمه اللي مش تقني.'],
     lesson: [
-      { t: 'p', x: 'الأمن السيبراني مش «برنامج بتشتريه». ده حماية لثلاث حاجات: <b>الأنظمة</b> اللي بتشتغل، و<b>البيانات</b> اللي جواها، و<b>الشبكة</b> اللي بتوصل بينهم. عشان تحمي حاجة، لازم الأول تعرف إيه اللي ممكن يتكسر فيها بالظبط.' },
-      { t: 'h', x: '١. مثلث الحماية: سرية، سلامة، توفر' },
-      { t: 'p', x: 'أي حادث أمني، لو دقّقت فيه، بيوقع في واحد من تلات حاجات أو أكتر. التلاتة دول اسمهم <b>CIA Triad</b> وبيتقاسوا بيهم في الشغل الحقيقي.' },
+      { t: 'p', x: 'دي أول قضية حقيقية. قدامك سيرفر لينكس وهمي جوه اللعبة، فيه شغل محتاج مراجعة. مش هتختار من اختيارات — هتكتب أوامر وتشوف النتيجة زي ما بتحصل على جهاز حقيقي.' },
       { t: 'kv', rows: [
-        ['السرية (Confidentiality)', 'محدش يشوف البيانات غير اللي من حقه. بتتكسر لما بيانات تتسرب أو حد يبص على حاجة مش بتاعته.'],
-        ['السلامة (Integrity)', 'البيانات صح ومحدش غيّرها من غير تصريح. بتتكسر لما رقم حساب يتغيّر في فاتورة، أو ملف يتعدّل، أو صفحة تتزوّر.'],
-        ['التوفر (Availability)', 'الخدمة شغالة وموجودة لما تحتاجها. بتتكسر لما سيرفر يقع، أو هجوم DDoS يزحم الموقع، أو فدية تقفل الملفات.']
+        ['ls -l', 'بتعرض الصلاحيات: r قراية، w كتابة، x تنفيذ، وتلات مجموعات: المالك، المجموعة، الباقي.'],
+        ['grep -c "نمط" ملف', 'بتعدّ السطور اللي فيها النمط.'],
+        ['cat ملف', 'بتقرا الملف.'],
+        ['chmod 640 ملف', 'بتحدد الصلاحيات: 6 للمالك (rw)، 4 للمجموعة (r)، 0 للباقي.']
       ] },
-      { t: 'note', x: '<b>مش كل حادث واحد بس.</b> الفدية اللي بتقفل ملفات المستشفى بتضرب التوفر الأول، ولو الشركة دفعت واتسربت البيانات قبلها يبقى ضربت السرية كمان. في التحدي اختار <b>الأثر الأساسي</b> اللي الحادث بيضربه.' },
-      { t: 'h', x: '٢. تهديد وثغرة وخطر: تلات كلمات بتتلخبط' },
-      { t: 'kv', rows: [
-        ['تهديد (Threat)', 'أي حاجة ليها القدرة تضر: قراصنة، فيروس، موظف غلطان، فيضان، انقطاع كهربا. مش لازم يكون شخص شرير.'],
-        ['ثغرة (Vulnerability)', 'نقطة ضعف بتسمح للتهديد ينفّذ: كلمة سر ضعيفة، سيرفر مش متحدّث، كود فيه حقن، باب مش مقفول.'],
-        ['خطر (Risk)', 'احتمال إن التهديد يستغل الثغرة + حجم الضرر لو حصل. الخطر = احتمال × أثر.']
-      ] },
-      { t: 'p', x: 'مثال واحد يوضّح التلاتة مع بعض: حرامي بيلفّ في الشارع (تهديد)، والباب الخلفي للمخزن من غير قفل (ثغرة)، واحتمال إنه يدخل وياخد البضاعة وتخسر ٥٠ ألف (خطر). لو حطيت قفل، الثغرة قفلت والخطر نزل من غير ما الحرامي يختفي.' },
-      { t: 'p', x: 'ده أهم درس في المرحلة: <b>مش بنقدر نوقف التهديدات، بس بنقدر نقفل الثغرات وننزّل الخطر.</b> وكل شغل الأمن الدفاعي هو ده بالظبط.' },
-      { t: 'h', x: '٣. الدفاع بالطبقات' },
-      { t: 'p', x: 'مفيش طبقة واحدة كفاية. الشركة الحقيقية بتحط كذا طبقة ورا بعض: كلمة سر قوية + مصادقة تانية + تحديثات + صلاحيات محدودة + نسخ احتياطي + مراقبة. المهاجم لو عدّى طبقة، بيلاقي اللي بعدها. ده اسمه <b>Defense in Depth</b>.' },
-      { t: 'legal', x: '<b>الخط اللي مش بنعدّيه:</b> كل اللي في اللعبة دي محاكاة جوه اللعبة، على أنظمة وهمية ومش حقيقية. الدخول على نظام مش بتاعك، أو بتاعك بس من غير تصريح مكتوب، جريمة في مصر (قانون مكافحة جرائم تقنية المعلومات ١٧٥ لسنة ٢٠١٨) وفي معظم دول العالم، وعقوبتها ممكن توصل للحبس. اللي بتتعلمه هنا كله <b>دفاعي</b>: تحمي، تكتشف، وتصلّح. الحاجة الوحيدة اللي بتفرّق بين محترف ومجرم هي التصريح.' }
+      { t: 'note', x: 'المهمة: اقرا التذكرة الأول (cat ticket.txt)، وبعدين نفّذ اللي فيها. البوابة بتفتح لما المهام تتعلّم ✓ — مش لما تختار إجابة.' },
+      { t: 'legal', x: 'ده سيرفر وهمي بالكامل جوه اللعبة. نفس الأوامر دي على سيرفر حقيقي من غير تصريح = جريمة (قانون ١٧٥ لسنة ٢٠١٨).' }
     ],
-    takeaways: ['أي حادث بتقيسه بمثلث: <b>سرية / سلامة / توفر</b>.', 'الفرق بين <b>تهديد</b> (حاجة ليها قدرة تضر) و<b>ثغرة</b> (نقطة ضعف) و<b>خطر</b> (احتمال × أثر).', 'مش بنوقف التهديد، بنقفل الثغرة وننزّل الخطر — بطبقات.'],
-    challenge: {
-      intro: '١٢ سؤال. الأول ٦ حوادث: اختار الأثر الأساسي (سرية / سلامة / توفر). والتاني ٦ مواقف: صنّفها (تهديد / ثغرة / خطر). لو غلطت، الشرح بيطلع على طول والسؤال بيرجع في الآخر — لازم تعدّي كله عشان المرحلة اللي بعدها تفتح.',
-      groups: [
-        { name: 'الأثر الأساسي', opts: ['السرية', 'السلامة', 'التوفر'], items: [
-          { q: 'شركة اتصالات اكتشفت إن بيانات ملايين المشتركين (أسماء وأرقام) اتنشرت على منتدى.', a: 0, why: 'البيانات نفسها ما اتغيرتش والخدمة شغالة — اللي اتكسر إن ناس مش من حقها شافتها. ده اختراق سرية.' },
-          { q: 'مستشفى صحّي: ملفات المرضى اتقفلت بفدية ومش قادرين يفتحوها.', a: 2, why: 'الملفات موجودة ومش متغيرة، بس مش متاحة. الأثر الأساسي على التوفر (وممكن يكون فيه تسريب بعدين، بس ده اللي حصل دلوقتي).' },
-          { q: 'محاسب استلم إيميل من «المورد» فيه رقم حساب مختلف، حوّل الفلوس، واتضح إن الرقم اتغيّر في الطريق.', a: 1, why: 'البيانات (رقم الحساب) اتغيّرت من غير تصريح — ده اختراق سلامة، والخسارة المالية نتيجته.' },
-          { q: 'موقع شركة بقى بيعرض صفحة مكتوب عليها «اتخترقتوا» بدل الصفحة الأصلية.', a: 1, why: 'المحتوى اللي بيظهر للناس اتغيّر من غير إذن. ده سلامة (Defacement)، ومش سرية ولا توقف الخدمة.' },
-          { q: 'متجر أونلاين وقع الصبح في يوم تخفيضات لأن عليه هجوم DDoS.', a: 2, why: 'السيرفرات سليمة والبيانات زي ما هي، بس محدش قادر يوصل للخدمة. ده توفر.' },
-          { q: 'لابتوب موظف اتسرق من العربية، وكان فيه ملفات عملاء مش مشفّرة.', a: 0, why: 'الخطر الحقيقي إن أي حد معاه اللابتوب يقرا الملفات. التشفير كان هيحوّل الحادث لخسارة جهاز بس. الأثر الأساسي: سرية.' }
-        ] },
-        { name: 'تصنيف', opts: ['تهديد', 'ثغرة', 'خطر'], items: [
-          { q: 'جماعة قراصنة معروفة بتستهدف شركات الشحن في المنطقة.', a: 0, why: 'دي قدرة على إيذاء موجودة في الخارج. تهديد — لسه مش عارفين هيضرب امتى ولا منين.' },
-          { q: 'السيرفر شغال بنسخة فيها ثغرة معروفة، ومحدش صلّحها من ٦ شهور.', a: 1, why: 'نقطة ضعف قابلة للاستغلال. الثغرة موجودة في النظام نفسه.' },
-          { q: 'احتمال إن القراصنة يوقفوا نظام الشحن الأسبوع الجاي، والخسارة المتوقعة نص مليون جنيه.', a: 2, why: 'ده احتمال + أثر بمبلغ. ده تعريف الخطر بالظبط.' },
-          { q: 'كلمة سر مدير النظام: 123456.', a: 1, why: 'ضعف في الإعدادات بيسهّل الدخول. ثغرة — مش تهديد، لأنها مش «حاجة بتهاجم»، دي باب مفتوح.' },
-          { q: 'فيضان مية في أوضة السيرفرات.', a: 0, why: 'التهديد مش لازم يكون قرصان. أي حاجة ليها القدرة تضر — طبيعة، كهربا، غلطة موظف — تهديد.' },
-          { q: 'مفيش نسخة احتياطية خالص، وفيروس فدية منتشر في نفس القطاع، والشركة ممكن تقف أسبوع لو حصل.', a: 2, why: 'الحادث المحتمل + حجم الضرر. ده خطر، وأصله ثغرة (مفيش باك أب) + تهديد (الفدية).' }
-        ] }
-      ]
+    lab: {
+      type: 'case',
+      intro: 'السيرفر تحت أمرك. اكتب الأوامر في التيرمنال تحت.',
+      setup: function () {
+        var ticket = 'تذكرة #1042 — شركة النور للشحن\n' +
+          'الفرع الجديد فتح من أسبوعين، والسيرفر محتاج مراجعة قبل التسليم.\n\n' +
+          '1) ملف العملاء /srv/data/customers.csv باين إنه مفتوح للكل. صلّح الصلاحيات بحيث محدش بره المجموعة يقدر يقرا أو يكتب.\n' +
+          '2) في /var/log/auth.log فيه محاولات دخول فاشلة كتير. عايز أعرف عددها بالظبط.\n' +
+          '3) اكتبلي سطر واحد في التقرير: إيه الخطر الأساسي هنا؟\n\n' +
+          '— م. سامي، مدير الفرع\n';
+        var log = '';
+        var ips = ['203.0.113.44', '203.0.113.44', '198.51.100.23', '203.0.113.44', '192.0.2.77', '203.0.113.44', '198.51.100.23'];
+        var users = ['root', 'admin', 'oracle', 'test', 'root', 'postgres', 'admin'];
+        var times = ['02:11:04', '02:11:09', '02:12:31', '02:14:02', '02:15:44', '02:17:10', '02:18:03'];
+        for (var i = 0; i < 7; i++) {
+          log += 'Jan  3 ' + times[i] + ' srv1 sshd[812]: Failed password for invalid user ' + users[i] + ' from ' + ips[i] + ' port 5' + (1000 + i * 37) + ' ssh2\n';
+        }
+        log += 'Jan  3 02:19:41 srv1 sshd[812]: Accepted password for yahya from 10.0.0.7 port 51234 ssh2\n';
+        log += 'Jan  3 02:20:02 srv1 sshd[812]: pam_unix(sshd:session): session opened for user yahya by (uid=0)\n';
+        var root = TERM.dir({
+          home: TERM.dir({
+            yahya: TERM.dir({
+              'ticket.txt': TERM.file(ticket, 420, 'yahya'),
+              'notes': TERM.dir({}, 493, 'yahya')
+            }, 493, 'yahya')
+          }, 493, 'root'),
+          srv: TERM.dir({
+            app: TERM.dir({
+              'deploy.sh': TERM.file('#!/bin/sh\ncd /srv/app\n./manage.py migrate --noinput\nsystemctl restart app\n', 493, 'root'),
+              'config.env': TERM.file('DB_HOST=10.0.0.5\nDB_USER=app\nDB_PASSWORD=ElNour2024!\n', 420, 'root')
+            }, 493, 'root'),
+            data: TERM.dir({
+              'customers.csv': TERM.file('id,name,phone,address\n1,علي محمد,01000000001,طنطا\n2,سارة أحمد,01000000002,المحلة\n3,محمد سمير,01000000003,كفر الزيات\n', 438, 'root')
+            }, 493, 'root')
+          }, 493, 'root'),
+          var: TERM.dir({
+            log: TERM.dir({ 'auth.log': TERM.file(log, 416, 'root') }, 493, 'root')
+          }, 493, 'root')
+        });
+        return TERM.createMachine({
+          root: root, user: 'yahya',
+          procs: [
+            { user: 'root', pid: 1, cpu: '0.0', mem: '0.1', cmd: '/sbin/init' },
+            { user: 'www-data', pid: 812, cpu: '0.3', mem: '1.4', cmd: 'nginx: worker process' },
+            { user: 'root', pid: 940, cpu: '0.0', mem: '0.2', cmd: '/usr/sbin/sshd -D' }
+          ],
+          sockets: [
+            { state: 'LISTEN', recv: 0, send: 128, local: '0.0.0.0:22', peer: '0.0.0.0:*', proc: 'users:(("sshd",pid=940))' },
+            { state: 'LISTEN', recv: 0, send: 128, local: '0.0.0.0:80', peer: '0.0.0.0:*', proc: 'users:(("nginx",pid=812))' }
+          ]
+        });
+      },
+      checks: function (m, ans) {
+        var hist = m.history.map(function (h) { return h.name + ' ' + h.args.join(' '); }).join('\n');
+        var node = TERM.getNode(m, '/srv/data/customers.csv');
+        return [
+          { id: 'read', label: 'اقرا التذكرة (cat ticket.txt)', done: /cat .*ticket\.txt/.test(hist) },
+          { id: 'count', label: 'اعرف عدد محاولات الدخول الفاشلة من اللوج', done: /grep .*auth\.log/.test(hist) },
+          { id: 'fix', label: 'اقفل صلاحيات ملف العملاء (/srv/data/customers.csv)', done: !!node && (node.mode & 7) === 0 },
+          { id: 'num', label: 'اكتب العدد الصح في التقرير (خانة تحت)', done: String(ans.count).trim() === '7' },
+          { id: 'risk', label: 'اكتب سطر الخطر', done: ans.risk.trim().length >= 25 && /7|سبع/.test(ans.risk) }
+        ];
+      }
     }
   };
-
 
   /* ---------- محتوى المرحلة 2 ---------- */
   var COMMON = ['password','123456','12345678','123456789','qwerty','abc123','iloveyou','admin','welcome','monkey','dragon','football','ahmed','mohamed','mahmoud','egypt','cairo','tanta','salah','messi','ronaldo','barcelona','111111','000000','letmein','trustno1','sunshine','princess','superman','batman','computer','internet','facebook','whatsapp','google','samsung','iphone','love','allah','mama','baba','hallo','hello','pass','test','master','shadow','killer','secret','summer','winter','spring','autumn','january','march','august','شعبان','رمضان','مصر','القاهرة','طنطا','حبيبي','كورة','الله','اهلا','مرحبا'];
@@ -219,19 +815,10 @@ h1,h2,h3{line-height:1.5;margin:0}
       intro: 'اكتب أي باسورد في الخانة (أو جرّب الاقتراحات) وشوف بعينك: عدد الاحتمالات، وكم ياخد كسره على تلات سرعات هجوم مختلفة، ولو فيه نمط معروف الهجوم هيلاقيه بسرعة. عشان تعدّي المعمل لازم توصل لباسورد ما فيش فيه نمط معروف، ويصمد <b>١٠٠ سنة على الأقل</b> قدام هجوم الهاش السريع.',
       targets: ['P@ssw0rd1', 'Tr0ub4dor&3', 'ahmed2006', 'قطة بتشرب شاي ٢٠٢٦']
     },
-    challenge: { intro: '٦ أسئلة على اللي شفته في المعمل.', groups: [
-      { name: 'كلمات المرور', opts: ['الطول والاحتمالات', 'الرموز الغريبة', 'إنها مش مشهورة'], items: [
-        { q: 'ليه P@ssw0rd باسورد ضعيف رغم إنه فيه حرف كبير ورقم ورمز؟', a: 0, why: 'لأنه في الحقيقة كلمة «password» بحروف مبدلة، والهجوم بالقواميس بيعمل نفس التبديلات دي تلقائي. القوة مش في شكل الباسورد، في عدد الاحتمالات الحقيقي.' },
-        { q: 'أقوى: 20 حرف صغير عشوائي، ولا 10 حروف مختلطة (كبير + صغير + رقم + رمز)؟', a: 0, why: '20 حرف صغير = 26^20 ≈ 2×10^28. 10 حروف مختلطة = 95^10 ≈ 6×10^19. الأول أقوى بتسع مرات تقريباً، وطول الباسورد هو العامل الأكبر.' },
-        { q: 'انت بتستخدم نفس الباسورد القوي في 12 موقع. أكبر خطر إيه؟', a: 2, why: 'تسريب واحد من أي موقع بيكشف الباسورد، والمهاجم بيجربه على الباقي (Credential Stuffing). باسورد قوي ومكرر خطر.' },
-        { q: 'ليه bcrypt أفضل من MD5 لتخزين الباسوردات؟', a: 1, why: 'bcrypt مصمم يبقى بطيء بالقصد (work factor)، فالتخمين على كارت شاشة بيبقى أبطأ بمرات كتير. MD5 سريع جداً ومصمم لحاجة تانية خالص.' },
-        { q: 'موقع بيقفل الحساب بعد 5 محاولات غلط. ده بيمنع إيه بالظبط؟', a: 0, why: 'بيمنع التخمين الأونلاين (لازم 10 محاولات/ثانية)، بس مش بيمنع حاجة لو الباسوردات اتسربت من موقع تاني أو الهاش اتسرق — دي بتحصل بره الموقع.' },
-        { q: 'إيه أأمن طريقة عملية إن يكون عندك 30 باسورد مختلف وقوي؟', a: 1, why: 'مدير باسوردات بيولّد ويحفظ، وانت بتفتكر باسورد رئيسي واحد طويل. أي حل بيعتمد على ذاكرتك هينتهي بتكرار أو باسوردات ضعيفة.' }
-      ] }
-    ] }
+    challenge: null
   };
 
-  var STAGES = { s1: S1, s2: S2 };
+  var STAGES = { s1: S1, s2: S2, s3: S3 };
 
   /* ---------- أدوات ---------- */
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -344,6 +931,39 @@ h1,h2,h3{line-height:1.5;margin:0}
     return h;
   }
 
+
+  function termHTML() {
+    var out = (run.termOut || []).map(function (x) {
+      return '<div class="tline ' + (x.k || '') + '">' + esc(x.s) + '</div>';
+    }).join('');
+    var cwd = run.machine ? run.machine.cwd.replace('/home/yahya', '~') : '~';
+    return '<div class="term"><div class="tout" id="tout">' + (out || '<div class="tline dim">اكتب help لو عايز تشوف الأوامر المتاحة.</div>') + '</div>' +
+      '<div class="tline-cmd"><span class="prompt">yahya@hosn:' + cwd + '$</span>' +
+      '<input id="tin" class="tin" autocomplete="off" autocapitalize="off" spellcheck="false" onkeydown="if(event.key===\'Enter\'){event.preventDefault();HOSN.termRun(this.value);}" /></div></div>';
+  }
+
+  function checksHTML() {
+    var list = run.checks || [];
+    return list.map(function (c) {
+      return '<div class="chk ' + (c.done ? 'on' : '') + '"><span class="box">' + (c.done ? '✓' : '') + '</span><span>' + c.label + '</span></div>';
+    }).join('');
+  }
+
+  function viewCaseLab(st) {
+    var h = '<div class="qhead"><span>المعمل</span><span>خطوة 2 من 3</span></div>';
+    h += '<div class="card"><h3>السيرفر</h3><p>' + st.lab.intro + '</p></div>';
+    h += termHTML();
+    h += '<div class="card" style="margin-top:12px"><h3>المهام</h3><div id="checks">' + checksHTML() + '</div></div>';
+    h += '<div class="card"><h3>التقرير</h3>' +
+      '<label class="lbl">عدد محاولات الدخول الفاشلة</label>' +
+      '<input id="ans-count" class="pw" inputmode="numeric" value="' + esc(run.answers.count) + '" oninput="HOSN.ansInput(\'count\', this.value)">' +
+      '<label class="lbl" style="margin-top:12px">سطر الخطر (اللي هيتبعت للمدير)</label>' +
+      '<textarea id="ans-risk" class="pw" rows="3" oninput="HOSN.ansInput(\'risk\', this.value)">' + esc(run.answers.risk) + '</textarea></div>';
+    var allDone = (run.checks || []).every(function (c) { return c.done; });
+    h += '<button id="labbtn" class="btn" ' + (allDone ? '' : 'disabled style="opacity:.45"') + ' onclick="HOSN.labGo()">خلّصت — كمّل</button>';
+    return h;
+  }
+
   function viewLab(st) {
     var h = '<div class="qhead"><span>المعمل</span><span>خطوة 2 من 3</span></div>';
     h += '<div class="card"><h3>جرّب بنفسك</h3><p>' + st.lab.intro + '</p></div>';
@@ -362,14 +982,18 @@ h1,h2,h3{line-height:1.5;margin:0}
   function startStage(id) {
     var st = STAGES[id];
     if (!st) return;
-    run = { st: st, step: 'lesson', queue: [], idx: 0, first: {}, missed: [], round: 1, answered: false, picked: -1, correctCount: 0, total: 0, labPassed: false, pwOut: '' };
+    var _m = (st.lab && st.lab.type === 'case') ? st.lab.setup() : null;
+    var _chk = _m ? st.lab.checks(_m, { count: '', risk: '' }) : [];
+    run = { st: st, step: 'lesson', queue: [], idx: 0, first: {}, missed: [], round: 1, answered: false, picked: -1, correctCount: 0, total: 0, labPassed: false, pwOut: '', machine: null, answers: { count: '', risk: '' }, checks: [], termOut: [] };
     var i = 0;
-    st.challenge.groups.forEach(function (g) {
+    if (st.challenge) st.challenge.groups.forEach(function (g) {
       g.items.forEach(function (it) {
         run.queue.push({ g: g.name, opts: g.opts, q: it.q, a: it.a, why: it.why, key: 'i' + (i++) });
       });
     });
     run.total = run.queue.length;
+    run.machine = _m; run.checks = _chk;
+    run.termOut = _m ? [{ k: 'dim', s: 'متصل بالسيرفر. ابدأ بـ ls أو cat ticket.txt' }] : [];
     render();
   }
 
@@ -441,7 +1065,7 @@ h1,h2,h3{line-height:1.5;margin:0}
       h += '<button class="btn" onclick="HOSN.toChallenge()">خلصت القراية — يلا للتحدي</button>';
       return h;
     }
-    if (run.step === 'lab') { return viewLab(st); }
+    if (run.step === 'lab') { return st.lab.type === 'case' ? viewCaseLab(st) : viewLab(st); }
     if (run.step === 'quiz') {
       var it = run.queue[run.idx];
       var answered = run.answered;
@@ -497,7 +1121,14 @@ h1,h2,h3{line-height:1.5;margin:0}
 
   function render() {
     document.getElementById('app').innerHTML = view();
-    window.scrollTo(0, 0);
+    var tin = document.getElementById('tin');
+    if (tin) {
+      var to = document.getElementById('tout');
+      if (to) to.scrollTop = to.scrollHeight;
+      try { tin.focus({ preventScroll: true }); } catch (e) {}
+    } else {
+      window.scrollTo(0, 0);
+    }
   }
 
   window.HOSN = {
@@ -521,7 +1152,39 @@ h1,h2,h3{line-height:1.5;margin:0}
       if (el) el.value = v;
       window.HOSN.pwInput(v);
     },
-    labGo: function () { if (!run.labPassed) return; run.step = 'quiz'; run.idx = 0; run.answered = false; run.picked = -1; render(); },
+    labGo: function () {
+      var allDone = (run.checks || []).every(function (c) { return c.done; });
+      if (run.st.lab && run.st.lab.type === 'case' && !allDone) return;
+      run.labPassed = true;
+      if (!run.st.challenge) { run.step = 'result'; render(); return; }
+      run.step = 'quiz'; run.idx = 0; run.answered = false; run.picked = -1; render();
+    },
+    termRun: function (line) {
+      line = (line || '').trim();
+      if (!line) return;
+      var m = run.machine;
+      run.termOut.push({ k: 'cmd', s: m.cwd.replace('/home/yahya', '~') + '$ ' + line });
+      var r = TERM.exec(m, line) || {};
+      if (r.clear) run.termOut = [];
+      else {
+        if (r.out) run.termOut.push({ k: 'out', s: r.out });
+        if (r.err) run.termOut.push({ k: 'err', s: r.err.replace(/\n$/, '') });
+      }
+      run.checks = run.st.lab.checks(m, run.answers);
+      render();
+    },
+    ansInput: function (field, val) {
+      run.answers[field] = val;
+      run.checks = run.st.lab.checks(run.machine, run.answers);
+      var box = document.getElementById('checks');
+      if (box) box.innerHTML = checksHTML();
+      var btn = document.getElementById('labbtn');
+      if (btn) {
+        var allDone = run.checks.every(function (c) { return c.done; });
+        btn.disabled = !allDone;
+        btn.style.opacity = allDone ? 1 : .45;
+      }
+    },
     pick: function (i) {
       if (run.answered) return;
       var it = run.queue[run.idx];
@@ -559,4 +1222,4 @@ h1,h2,h3{line-height:1.5;margin:0}
 
 </script>
 </body>
-</html>
+      </html>
