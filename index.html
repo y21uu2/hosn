@@ -83,6 +83,11 @@ h1,h2,h3{line-height:1.5;margin:0}
 .pill{display:inline-block;font-size:12px;color:var(--acc);border:1px solid rgba(46,230,168,.4);background:rgba(46,230,168,.08);padding:3px 10px;border-radius:99px;margin-bottom:10px}
 .back{background:none;border:0;color:var(--dim);font-family:inherit;font-size:14px;padding:6px 0;cursor:pointer}
 .foot{color:var(--dim);font-size:11.5px;text-align:center;margin-top:22px;line-height:1.8}
+.pw{width:100%;background:#0b1930;border:1px solid var(--line);border-radius:12px;color:var(--txt);font-family:inherit;font-size:16px;padding:13px 14px;outline:none}
+.pw:focus{border-color:rgba(46,230,168,.6)}
+.chip{background:var(--card2);border:1px solid var(--line);color:var(--dim);border-radius:99px;padding:8px 12px;font-size:12.5px;font-family:inherit}
+.chip:active{border-color:rgba(46,230,168,.6);color:var(--txt)}
+.btn[disabled]{cursor:default}
 
 </style>
 </head>
@@ -112,7 +117,7 @@ h1,h2,h3{line-height:1.5;margin:0}
   ];
 
   var PLANNED = [
-    [2, 'كلمة المرور اللي مش بتتكسر'], [3, 'الخطوة التانية (2FA)'], [4, 'حصّن نفسك'],
+    [3, 'الخطوة التانية (2FA)'], [4, 'حصّن نفسك'],
     [5, 'تشريح إيميل تصيّد'], [6, 'الروابط والنطاقات المزيفة'], [7, 'الهندسة الاجتماعية بالمكالمة والرسالة'], [8, 'المرفقات والتصيّد الموجّه'],
     [9, 'الطلب بيمشي إزاي'], [10, 'الواي فاي والرجل في النص'], [11, 'قراءة الترافيك'], [12, 'جدار الحماية'],
     [13, 'متماثل وغير متماثل'], [14, 'الهاش والبصمة'], [15, 'شهادات TLS'], [16, 'تخزين كلمات المرور'],
@@ -150,6 +155,7 @@ h1,h2,h3{line-height:1.5;margin:0}
       { t: 'p', x: 'مفيش طبقة واحدة كفاية. الشركة الحقيقية بتحط كذا طبقة ورا بعض: كلمة سر قوية + مصادقة تانية + تحديثات + صلاحيات محدودة + نسخ احتياطي + مراقبة. المهاجم لو عدّى طبقة، بيلاقي اللي بعدها. ده اسمه <b>Defense in Depth</b>.' },
       { t: 'legal', x: '<b>الخط اللي مش بنعدّيه:</b> كل اللي في اللعبة دي محاكاة جوه اللعبة، على أنظمة وهمية ومش حقيقية. الدخول على نظام مش بتاعك، أو بتاعك بس من غير تصريح مكتوب، جريمة في مصر (قانون مكافحة جرائم تقنية المعلومات ١٧٥ لسنة ٢٠١٨) وفي معظم دول العالم، وعقوبتها ممكن توصل للحبس. اللي بتتعلمه هنا كله <b>دفاعي</b>: تحمي، تكتشف، وتصلّح. الحاجة الوحيدة اللي بتفرّق بين محترف ومجرم هي التصريح.' }
     ],
+    takeaways: ['أي حادث بتقيسه بمثلث: <b>سرية / سلامة / توفر</b>.', 'الفرق بين <b>تهديد</b> (حاجة ليها قدرة تضر) و<b>ثغرة</b> (نقطة ضعف) و<b>خطر</b> (احتمال × أثر).', 'مش بنوقف التهديد، بنقفل الثغرة وننزّل الخطر — بطبقات.'],
     challenge: {
       intro: '١٢ سؤال. الأول ٦ حوادث: اختار الأثر الأساسي (سرية / سلامة / توفر). والتاني ٦ مواقف: صنّفها (تهديد / ثغرة / خطر). لو غلطت، الشرح بيطلع على طول والسؤال بيرجع في الآخر — لازم تعدّي كله عشان المرحلة اللي بعدها تفتح.',
       groups: [
@@ -173,13 +179,73 @@ h1,h2,h3{line-height:1.5;margin:0}
     }
   };
 
-  var STAGES = { s1: S1 };
+
+  /* ---------- محتوى المرحلة 2 ---------- */
+  var COMMON = ['password','123456','12345678','123456789','qwerty','abc123','iloveyou','admin','welcome','monkey','dragon','football','ahmed','mohamed','mahmoud','egypt','cairo','tanta','salah','messi','ronaldo','barcelona','111111','000000','letmein','trustno1','sunshine','princess','superman','batman','computer','internet','facebook','whatsapp','google','samsung','iphone','love','allah','mama','baba','hallo','hello','pass','test','master','shadow','killer','secret','summer','winter','spring','autumn','january','march','august','شعبان','رمضان','مصر','القاهرة','طنطا','حبيبي','كورة','الله','اهلا','مرحبا'];
+
+  var S2 = {
+    id: 's2', n: 2, rank: 1,
+    title: 'كلمة المرور اللي مش بتتكسر',
+    desc: 'إزاي الهجوم بيكسر الباسورد، وليه الطول بيكسب',
+    min: 14,
+    lesson: [
+      { t: 'p', x: 'الباسورد مش «سر»، الباسورد <b>رقم</b>. الهجوم مش بيعرف باسوردك، بيدوّر في مساحة احتمالات لحد ما يلاقيه. لو مساحة الاحتمالات كبيرة، البحث بياخد سنين — ودي الحماية الحقيقية.' },
+      { t: 'h', x: '١. الحساب اللي بيحكم على كل حاجة' },
+      { t: 'p', x: 'لو الباسورد طوله <b>L</b> حرف، وكل حرف بيتختار من مجموعة حجمها <b>C</b>، عدد الاحتمالات = <b>C<sup>L</sup></b>. وبما إن الهجوم في المتوسط بيلاقيه في نص المساحة، الزمن = (C<sup>L</sup> ÷ 2) ÷ سرعة التخمين.' },
+      { t: 'kv', rows: [
+        ['حروف صغيرة', '26'],
+        ['حروف كبيرة', '26'],
+        ['أرقام', '10'],
+        ['رموز', '33'],
+        ['حروف عربي', '28']
+      ] },
+      { t: 'p', x: 'خد بالك من حاجة مهمة: <b>الطول بيكسب العرض</b>. باسورد 12 حرف صغير بس = 26<sup>12</sup> ≈ 9.5×10<sup>16</sup> احتمال. باسورد 8 حروف مختلطة = 95<sup>8</sup> ≈ 6.6×10<sup>15</sup>. الأول أقوى، ورغم كده أسهل في الكتابة.' },
+      { t: 'h', x: '٢. سرعات التخمين الحقيقية' },
+      { t: 'kv', rows: [
+        ['هجوم أونلاين على موقع', '١٠ محاولات في الثانية تقريباً (لو فيه قفل بعد محاولات)، ويمكن ١٠٠٠ لو مفيش.' ],
+        ['هجوم على هاش سريع (MD5/NTLM) بكارت شاشة حديث', 'حوالي ١٠<sup>11</sup> تخمين في الثانية. كل الأرقام دي متاحة للجميع.' ],
+        ['هجوم على bcrypt (cost 12)', 'حوالي ١٠<sup>4</sup> في الثانية — bcrypt مصمم يبقى بطيء بالقصد.' ]
+      ] },
+      { t: 'note', x: '<b>عشان كده الموقع اللي بيخزن الباسوردات صح بيستخدم bcrypt أو Argon2</b>، مش MD5. لو حصل تسريب، الفرق بين MD5 وbcrypt هو الفرق بين ساعات وسنين.' },
+      { t: 'h', x: '٣. الحيل اللي الناس فاكرة إنها ذكية' },
+      { t: 'p', x: 'P@ssw0rd — الهجوم بالقواميس فيه قاموس بيبدّل a→@ وo→0 تلقائي. Tr0ub4dor&3 — نفس الفكرة. اسمك + سنة الميلاد — أول حاجة بيجربها. كلمة + رقم في الآخر — نمط معروف. الهجوم الحديث مش بيدوّر حرف حرف، بيدوّر في <b>أنماط</b>.' },
+      { t: 'p', x: 'الحل الحقيقي مش إنك تبقى شاطر في اختراع باسوردات. الحل إنك متبقاش محتاج تفتكرهم: <b>مدير باسوردات</b> بيولّد باسورد عشوائي لكل موقع، وانت بتفتكر باسورد واحد طويل بس بيفتح المدير.' },
+      { t: 'h', x: '٤. إعادة الاستخدام هي الخطر الأكبر' },
+      { t: 'p', x: 'لو نفس الباسورد في ١٠ مواقع، وتسريب واحد منهم حصل، المهاجم بيجرب نفس الباسورد على الباقي — ده اسمه <b>Credential Stuffing</b>، وهو أكبر سبب لسرقة حسابات في الحقيقة. باسورد قوي ومكرر أسوأ من باسورد متوسط ومختلف.' },
+      { t: 'legal', x: '<b>اللي جاي معمل جوه اللعبة.</b> الأرقام والحسابات حقيقية، بس التجربة على باسوردات بتكتبها انت هنا ومش بتتبعت لأي مكان. وأي محاولة كسر باسورد أو هاش على نظام مش بتاعك أو من غير تصريح مكتوب = جريمة بموجب قانون ١٧٥ لسنة ٢٠١٨.' }
+    ],
+    takeaways: ['قوة الباسورد = <b>عدد الاحتمالات</b> (C^L)، مش شكل الرموز.', '<b>الطول</b> أهم من التعقيد: 20 حرف بسيط أقوى من 10 معقد.', 'إعادة استخدام نفس الباسورد هي أكبر خطر عملي (<b>Credential Stuffing</b>).', 'bcrypt/Argon2 بتبطّأ الكسر، لكن مش بتنقذ باسورد ضعيف.'],
+    lab: {
+      intro: 'اكتب أي باسورد في الخانة (أو جرّب الاقتراحات) وشوف بعينك: عدد الاحتمالات، وكم ياخد كسره على تلات سرعات هجوم مختلفة، ولو فيه نمط معروف الهجوم هيلاقيه بسرعة. عشان تعدّي المعمل لازم توصل لباسورد ما فيش فيه نمط معروف، ويصمد <b>١٠٠ سنة على الأقل</b> قدام هجوم الهاش السريع.',
+      targets: ['P@ssw0rd1', 'Tr0ub4dor&3', 'ahmed2006', 'قطة بتشرب شاي ٢٠٢٦']
+    },
+    challenge: { intro: '٦ أسئلة على اللي شفته في المعمل.', groups: [
+      { name: 'كلمات المرور', opts: ['الطول والاحتمالات', 'الرموز الغريبة', 'إنها مش مشهورة'], items: [
+        { q: 'ليه P@ssw0rd باسورد ضعيف رغم إنه فيه حرف كبير ورقم ورمز؟', a: 0, why: 'لأنه في الحقيقة كلمة «password» بحروف مبدلة، والهجوم بالقواميس بيعمل نفس التبديلات دي تلقائي. القوة مش في شكل الباسورد، في عدد الاحتمالات الحقيقي.' },
+        { q: 'أقوى: 20 حرف صغير عشوائي، ولا 10 حروف مختلطة (كبير + صغير + رقم + رمز)؟', a: 0, why: '20 حرف صغير = 26^20 ≈ 2×10^28. 10 حروف مختلطة = 95^10 ≈ 6×10^19. الأول أقوى بتسع مرات تقريباً، وطول الباسورد هو العامل الأكبر.' },
+        { q: 'انت بتستخدم نفس الباسورد القوي في 12 موقع. أكبر خطر إيه؟', a: 2, why: 'تسريب واحد من أي موقع بيكشف الباسورد، والمهاجم بيجربه على الباقي (Credential Stuffing). باسورد قوي ومكرر خطر.' },
+        { q: 'ليه bcrypt أفضل من MD5 لتخزين الباسوردات؟', a: 1, why: 'bcrypt مصمم يبقى بطيء بالقصد (work factor)، فالتخمين على كارت شاشة بيبقى أبطأ بمرات كتير. MD5 سريع جداً ومصمم لحاجة تانية خالص.' },
+        { q: 'موقع بيقفل الحساب بعد 5 محاولات غلط. ده بيمنع إيه بالظبط؟', a: 0, why: 'بيمنع التخمين الأونلاين (لازم 10 محاولات/ثانية)، بس مش بيمنع حاجة لو الباسوردات اتسربت من موقع تاني أو الهاش اتسرق — دي بتحصل بره الموقع.' },
+        { q: 'إيه أأمن طريقة عملية إن يكون عندك 30 باسورد مختلف وقوي؟', a: 1, why: 'مدير باسوردات بيولّد ويحفظ، وانت بتفتكر باسورد رئيسي واحد طويل. أي حل بيعتمد على ذاكرتك هينتهي بتكرار أو باسوردات ضعيفة.' }
+      ] }
+    ] }
+  };
+
+  var STAGES = { s1: S1, s2: S2 };
 
   /* ---------- أدوات ---------- */
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-  function totalStages() { return PLANNED.length + 1; }
+  function totalStages() { return PLANNED.length + Object.keys(STAGES).length; }
   function doneCount() { return Object.keys(S.done).filter(function (k) { return S.done[k]; }).length; }
   function isDone(id) { return !!S.done[id]; }
+  function isUnlocked(n) {
+    var ok = true;
+    Object.keys(STAGES).forEach(function (k) {
+      var st = STAGES[k];
+      if (st.n < n && !isDone(st.id)) ok = false;
+    });
+    return ok;
+  }
 
   function renderLesson(st) {
     var out = '';
@@ -197,13 +263,106 @@ h1,h2,h3{line-height:1.5;margin:0}
     return out;
   }
 
+
+  /* ---------- معمل كلمات المرور ---------- */
+  var RATES = [
+    { name: 'هجوم أونلاين على موقع (١٠ محاولة/ثانية)', r: 10 },
+    { name: 'هاش سريع بكارت شاشة حديث (١٠^١١/ثانية)', r: 1e11 },
+    { name: 'bcrypt cost 12 (١٠^٤/ثانية)', r: 1e4 }
+  ];
+
+  function pwAnalyze(pw) {
+    var lower = /[a-z]/.test(pw), upper = /[A-Z]/.test(pw), digit = /[0-9]/.test(pw);
+    var arabic = /[\u0600-\u06FF]/.test(pw);
+    var sym = /[^A-Za-z0-9\u0600-\u06FF]/.test(pw);
+    var C = 0;
+    if (lower) C += 26;
+    if (upper) C += 26;
+    if (digit) C += 10;
+    if (arabic) C += 28;
+    if (sym) C += 33;
+    var L = pw.length;
+    var bits = L ? L * Math.log2(Math.max(C, 1)) : 0;
+    var flags = [];
+    var norm = pw.toLowerCase().replace(/0/g, 'o').replace(/1/g, 'i').replace(/3/g, 'e')
+      .replace(/4/g, 'a').replace(/5/g, 's').replace(/7/g, 't').replace(/@/g, 'a')
+      .replace(/\$/g, 's').replace(/!/g, 'i').replace(/[^a-z\u0600-\u06FF]/g, '');
+    var exact = COMMON.indexOf(pw.toLowerCase()) >= 0;
+    var wordHit = COMMON.some(function (w) { return w.length >= 4 && norm.indexOf(w) >= 0; });
+    if (exact) flags.push('من أشهر كلمات المرور المسرّبة في العالم');
+    else if (wordHit) flags.push('جواها كلمة أو اسم من قاموس الهجوم (والتبديلات زي a→@ الهجوم بيعملها لوحده)');
+    if (/(0123|1234|2345|3456|4567|5678|6789|abcd|bcde|cdef|qwer|wert|asdf|sdfg|zxcv)/i.test(pw)) flags.push('تتابع معروف على الكيبورد أو الأرقام');
+    if (/(.)\1\1/.test(pw)) flags.push('نفس الحرف متكرر ٣ مرات ورا بعض');
+    if (/(19|20)\d\d/.test(pw)) flags.push('فيها سنة — أول حاجة الهجوم بيجربها');
+    return { C: C, L: L, bits: bits, flags: flags };
+  }
+
+  function pwPass(pw) {
+    var a = pwAnalyze(pw);
+    return a.L >= 12 && a.flags.length === 0 && a.bits >= 63;
+  }
+
+  function fmtT(sec) {
+    if (!isFinite(sec)) return '—';
+    if (sec < 1) return 'أقل من ثانية';
+    if (sec < 60) return Math.round(sec) + ' ثانية';
+    if (sec < 3600) return Math.round(sec / 60) + ' دقيقة';
+    if (sec < 86400) return Math.round(sec / 3600) + ' ساعة';
+    var d = sec / 86400;
+    if (d < 365) return Math.round(d) + ' يوم';
+    var y = d / 365;
+    if (y < 1000) return Math.round(y) + ' سنة';
+    if (y < 1e6) return Math.round(y / 1000) + ' ألف سنة';
+    if (y < 1e9) return Math.round(y / 1e6) + ' مليون سنة';
+    return 'مليارات السنين';
+  }
+
+  function pwRender(pw) {
+    if (!pw) return '<div class="card"><p style="color:var(--dim)">لسه مفيش باسورد. اكتب واحد فوق، أو دوس على أي مثال.</p></div>';
+    var a = pwAnalyze(pw);
+    var log10 = a.bits * Math.log10(2);
+    var pass = pwPass(pw);
+    var h = '<div class="card">';
+    h += '<div class="qhead"><span>عدد الاحتمالات</span><span>' + (a.L ? '10^' + log10.toFixed(1) : '—') + '</span></div>';
+    h += '<div class="qbar"><i style="width:' + Math.min(100, Math.round(a.bits)) + '%"></i></div>';
+    h += '<dl class="kv">';
+    RATES.forEach(function (rt) {
+      var t = Math.pow(2, a.bits) / 2 / rt.r;
+      h += '<dt>' + rt.name + '</dt><dd>' + (a.L ? fmtT(t) : '—') + '</dd>';
+    });
+    h += '</dl>';
+    if (a.flags.length) {
+      h += '<div class="fb no" style="margin-top:12px"><div class="h">نمط معروف — الهجوم مش هيدوّر حرف حرف</div>' + a.flags.join(' · ') + '</div>';
+    }
+    var why = [];
+    if (a.L < 12) why.push('محتاج ١٢ حرف على الأقل');
+    if (a.bits < 63) why.push('محتاج احتمالات أكتر (٦٣ بت تقريباً)');
+    if (a.flags.length) why.push('ومحتاج تشيل النمط المعروف');
+    h += '<div class="fb ' + (pass ? 'ok' : 'no') + '" style="margin-top:10px"><div class="h">' + (pass ? 'عدّى' : 'لسه مش كفاية') + '</div>' +
+      (pass ? 'صامد ١٠٠ سنة+ قدام هجوم الهاش السريع، ومفيش فيه نمط معروف.' : why.join('، ') + '.') + '</div>';
+    h += '</div>';
+    return h;
+  }
+
+  function viewLab(st) {
+    var h = '<div class="qhead"><span>المعمل</span><span>خطوة 2 من 3</span></div>';
+    h += '<div class="card"><h3>جرّب بنفسك</h3><p>' + st.lab.intro + '</p></div>';
+    h += '<div class="card"><input id="pw" class="pw" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="اكتب باسورد هنا..." value="' + (run.pwVal || '') + '" oninput="HOSN.pwInput(this.value)">';
+    h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">' + st.lab.targets.map(function (t, i) {
+      return '<button class="chip" onclick="HOSN.pwTry(' + i + ')">' + t + '</button>';
+    }).join('') + '</div></div>';
+    h += '<div id="pwout">' + (run.pwOut || pwRender('')) + '</div>';
+    h += '<button id="labbtn" class="btn" ' + (run.labPassed ? '' : 'disabled style="opacity:.45"') + ' onclick="HOSN.labGo()">عدّيت المعمل — يلا للأسئلة</button>';
+    return h;
+  }
+
   /* ---------- حالة التشغيل ---------- */
   var run = null;
 
   function startStage(id) {
     var st = STAGES[id];
     if (!st) return;
-    run = { st: st, step: 'lesson', queue: [], idx: 0, first: {}, missed: [], round: 1, answered: false, picked: -1, correctCount: 0, total: 0 };
+    run = { st: st, step: 'lesson', queue: [], idx: 0, first: {}, missed: [], round: 1, answered: false, picked: -1, correctCount: 0, total: 0, labPassed: false, pwOut: '' };
     var i = 0;
     st.challenge.groups.forEach(function (g) {
       g.items.forEach(function (it) {
@@ -226,17 +385,17 @@ h1,h2,h3{line-height:1.5;margin:0}
 
     RANKS.forEach(function (r) {
       var rows = [];
-      if (r.n === 1) {
-        var st = S1;
-        var unlocked = true;
-        rows.push(stageRow(st, unlocked));
-      }
+      Object.keys(STAGES).forEach(function (k) {
+        var st = STAGES[k];
+        if (st.rank === r.n) rows.push({ n: st.n, html: stageRow(st, isUnlocked(st.n)) });
+      });
       PLANNED.forEach(function (p) {
-        if (rankOf(p[0]) === r.n) rows.push(plannedRow(p[0], p[1]));
+        if (rankOf(p[0]) === r.n) rows.push({ n: p[0], html: plannedRow(p[0], p[1]) });
       });
       if (!rows.length) return;
+      rows.sort(function (a, b) { return a.n - b.n; });
       h += '<div class="rank"><h2>الرتبة ' + r.n + ' — ' + r.name + '</h2><em>' + r.desc + '</em></div>';
-      h += rows.join('');
+      h += rows.map(function (x) { return x.html; }).join('');
     });
 
     h += '<div class="card" style="margin-top:18px"><div class="legal"><b>قبل ما تبدأ:</b> كل التمارين هنا جوه اللعبة على أنظمة وهمية. مفيش أي أداة حقيقية ولا هدف حقيقي. اللي بتتعلمه دفاعي: تحمي وتكتشف وتصلّح — وأي دخول على نظام من غير تصريح جريمة.</div></div>';
@@ -259,7 +418,10 @@ h1,h2,h3{line-height:1.5;margin:0}
   function stageRow(st, unlocked) {
     var done = isDone(st.id);
     var cls = 'stage' + (done ? ' done' : unlocked ? ' on' : ' lock');
-    var tag = done ? 'خلصت' : 'متاحة';
+    var tag = done ? 'خلصت' : unlocked ? 'متاحة' : 'مقفولة';
+    if (!done && !unlocked) {
+      return '<div class="' + cls + '"><div class="num">' + st.n + '</div><div class="body"><div class="t">' + st.title + '</div><div class="d">' + st.desc + ' · ' + st.min + ' دقيقة</div></div><div class="tag">' + tag + '</div></div>';
+    }
     return '<a class="' + cls + '" href="#/stage/' + st.id + '"><div class="num">' + (done ? '✓' : st.n) + '</div><div class="body"><div class="t">' + st.title + '</div><div class="d">' + st.desc + ' · ' + st.min + ' دقيقة</div></div><div class="tag">' + tag + '</div></a>';
   }
 
@@ -279,6 +441,7 @@ h1,h2,h3{line-height:1.5;margin:0}
       h += '<button class="btn" onclick="HOSN.toChallenge()">خلصت القراية — يلا للتحدي</button>';
       return h;
     }
+    if (run.step === 'lab') { return viewLab(st); }
     if (run.step === 'quiz') {
       var it = run.queue[run.idx];
       var answered = run.answered;
@@ -316,7 +479,7 @@ h1,h2,h3{line-height:1.5;margin:0}
     S.scores[st.id] = Math.max(S.scores[st.id] || 0, pct);
     save();
     h += '<div class="card center"><div class="pill">المرحلة عدّت</div><div class="stars">' + '★'.repeat(stars) + '☆'.repeat(3 - stars) + '</div><div class="big">' + pct + '%</div><p style="color:var(--dim);font-size:14px">من أول محاولة · ' + run.total + ' سؤال</p></div>';
-    h += '<div class="card"><h3>اللي خدته من المرحلة</h3><div class="li"><span class="dot"></span><div>أي حادث بتقيسه بمثلث: <b>سرية / سلامة / توفر</b>.</div></div><div class="li"><span class="dot"></span><div>الفرق بين <b>تهديد</b> (حاجة ليها قدرة تضر) و<b>ثغرة</b> (نقطة ضعف) و<b>خطر</b> (احتمال × أثر).</div></div><div class="li"><span class="dot"></span><div>مش بنوقف التهديد، بنقفل الثغرة وننزّل الخطر — بطبقات.</div></div></div>';
+    h += '<div class="card"><h3>اللي خدته من المرحلة</h3>' + (st.takeaways || []).map(function (t) { return '<div class="li"><span class="dot"></span><div>' + t + '</div></div>'; }).join('') + '</div>';
     h += '<button class="btn" onclick="location.hash=\'#/\'">الطريق</button>';
     return h;
   }
@@ -338,7 +501,27 @@ h1,h2,h3{line-height:1.5;margin:0}
   }
 
   window.HOSN = {
-    toChallenge: function () { run.step = 'quiz'; run.idx = 0; run.answered = false; run.picked = -1; render(); },
+    toChallenge: function () {
+      if (run.st.lab && !run.labPassed) { run.step = 'lab'; run.pwOut = pwRender(''); render(); return; }
+      run.step = 'quiz'; run.idx = 0; run.answered = false; run.picked = -1; render();
+    },
+    pwInput: function (v) {
+      run.pwVal = v;
+      run.pwOut = pwRender(v);
+      run.labPassed = pwPass(v);
+      var out = document.getElementById('pwout');
+      if (out) out.innerHTML = run.pwOut;
+      var btn = document.getElementById('labbtn');
+      if (btn) { btn.disabled = !run.labPassed; btn.style.opacity = run.labPassed ? 1 : .45; }
+    },
+    pwTry: function (i) {
+      var v = run.st.lab.targets[i];
+      run.pwVal = v;
+      var el = document.getElementById('pw');
+      if (el) el.value = v;
+      window.HOSN.pwInput(v);
+    },
+    labGo: function () { if (!run.labPassed) return; run.step = 'quiz'; run.idx = 0; run.answered = false; run.picked = -1; render(); },
     pick: function (i) {
       if (run.answered) return;
       var it = run.queue[run.idx];
