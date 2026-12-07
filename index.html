@@ -487,7 +487,7 @@ h1,h2,h3{line-height:1.5;margin:0}
   function view() {
     var h = location.hash || '#/';
     var m = h.match(/^#\/stage\/([a-z0-9]+)$/);
-    if (m) {
+    if (m && STAGES[m[1]]) {
       if (!run || run.st.id !== m[1]) startStage(m[1]);
       return viewStage();
     }
