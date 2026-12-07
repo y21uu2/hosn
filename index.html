@@ -1051,6 +1051,7 @@ textarea.pw{resize:vertical;line-height:1.7}
   }
 
   function viewStage() {
+    if (!run || !run.st) { return '<div class="card"><p>اختار مرحلة من الطريق الأول.</p></div><button class="btn" onclick="location.hash=\'#/\'">الطريق</button>'; }
     var st = run.st;
     var h = '<button class="back" onclick="location.hash=\'#/\'">‹ رجوع للطريق</button>';
     h += '<div class="pill">المرحلة ' + st.n + ' · الرتبة ' + st.rank + '</div>';
@@ -1087,7 +1088,8 @@ textarea.pw{resize:vertical;line-height:1.7}
       return h;
     }
     /* result */
-    var pct = run.total ? Math.round(100 * run.correctCount / run.total) : 0;
+    var labOnly = !run.total;
+    var pct = labOnly ? 100 : Math.round(100 * run.correctCount / run.total);
     if (run.missed.length) {
       h += '<div class="card"><h3>كمّل الناقص</h3><p>جاوبت ' + run.correctCount + ' من ' + run.total + ' صح من أول مرة. باقي ' + run.missed.length + ' سؤال محتاجين مراجعة — مش مشكلة، دي الطريقة اللي بتثبّت. هنجاوبهم تاني لوحدهم.</p></div>';
       h += '<button class="btn" onclick="HOSN.retry()">راجع الـ' + run.missed.length + ' سؤال</button>';
@@ -1099,7 +1101,11 @@ textarea.pw{resize:vertical;line-height:1.7}
     S.done[st.id] = true;
     S.scores[st.id] = Math.max(S.scores[st.id] || 0, pct);
     save();
-    h += '<div class="card center"><div class="pill">المرحلة عدّت</div><div class="stars">' + '★'.repeat(stars) + '☆'.repeat(3 - stars) + '</div><div class="big">' + pct + '%</div><p style="color:var(--dim);font-size:14px">من أول محاولة · ' + run.total + ' سؤال</p></div>';
+    if (labOnly) {
+      h += '<div class="card center"><div class="pill">المرحلة عدّت</div><div class="stars">★★★</div><div class="big">معمل</div><p style="color:var(--dim);font-size:14px">شغل بإيدك على السيرفر — من غير أسئلة اختيار</p></div>';
+    } else {
+      h += '<div class="card center"><div class="pill">المرحلة عدّت</div><div class="stars">' + '★'.repeat(stars) + '☆'.repeat(3 - stars) + '</div><div class="big">' + pct + '%</div><p style="color:var(--dim);font-size:14px">من أول محاولة · ' + run.total + ' سؤال</p></div>';
+    }
     h += '<div class="card"><h3>اللي خدته من المرحلة</h3>' + (st.takeaways || []).map(function (t) { return '<div class="li"><span class="dot"></span><div>' + t + '</div></div>'; }).join('') + '</div>';
     h += '<button class="btn" onclick="location.hash=\'#/\'">الطريق</button>';
     return h;
